@@ -1604,3 +1604,122 @@ body.song-finished .background{
     transform:translateY(0) !important;
 
 }
+
+/* ===========================
+   Lyrics (neu)
+=========================== */
+
+#lyrics{
+
+    position:relative;
+
+    height:140px;
+
+    margin:35px 0;
+
+    overflow:hidden;
+
+    /* weiches Ein-/Ausblenden oben und unten */
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
+    mask-image:linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
+
+}
+
+#lyricsContainer{
+
+    width:100%;
+
+    will-change:transform;
+
+}
+
+.lyrics-line{
+
+    height:48px;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    font-size:clamp(15px, 4.4vw, 23px);
+    font-weight:600;
+    white-space:nowrap;
+
+    color:#ffffff;
+    opacity:.28;
+
+    will-change:transform, opacity;
+
+}
+
+/* =====================================
+   Höhenanpassung (alles skaliert mit der Fensterhöhe)
+===================================== */
+
+#playerPage{
+
+    padding:clamp(12px, 3vh, 40px);
+
+    overflow-y:auto;
+
+}
+
+.player-card{
+
+    margin:auto;
+
+    padding:clamp(16px, 3.4vh, 45px) clamp(22px, 4vw, 45px);
+
+}
+
+.cover-wrapper{
+
+    width:min(360px, 27vh, 62vw);
+    height:min(360px, 27vh, 62vw);
+
+}
+
+h1{
+
+    font-size:clamp(26px, 4.6vh, 48px);
+
+    margin-top:clamp(14px, 2.6vh, 30px);
+
+}
+
+h3{
+
+    font-size:clamp(16px, 2.4vh, 23px);
+
+    margin-bottom:clamp(6px, 1.2vh, 12px);
+
+}
+
+.subtitle{
+
+    margin-bottom:clamp(6px, 1.8vh, 40px);
+
+}
+
+#lyrics{
+
+    height:clamp(96px, 15vh, 140px);
+
+    margin:clamp(8px, 2.2vh, 35px) 0;
+
+}
+
+#playButton{
+
+    width:clamp(58px, 8.5vh, 90px);
+    height:clamp(58px, 8.5vh, 90px);
+
+    margin-bottom:clamp(10px, 2.4vh, 35px);
+
+}
+
+.progress-container{
+
+    margin-bottom:clamp(8px, 2vh, 30px);
+
+}

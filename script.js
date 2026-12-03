@@ -37,6 +37,8 @@ const particles = document.getElementById("particles");
 const lights = document.getElementById("floatingLights");
 const hearts = document.getElementById("floatingHearts");
 
+const lyricsContainer = document.getElementById("lyricsContainer");
+
 // ==========================================================
 // Variablen
 // ==========================================================
@@ -48,11 +50,226 @@ let finale2 = false;
 let finale3 = false;
 let finale4 = false;
 
+
 const RADIUS = 176;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 progressRing.style.strokeDasharray = CIRCUMFERENCE;
 progressRing.style.strokeDashoffset = CIRCUMFERENCE;
+
+// ==========================================================
+// Liedtext (LRC) – neue Version
+// ==========================================================
+// Prinzip: Die Position der Zeilen wird kontinuierlich aus der
+// Audio-Zeit berechnet (requestAnimationFrame, kein timeupdate).
+// Zeile i steht genau zu ihrem Zeitstempel in der Fenstermitte.
+// Die Farbe (grau -> gold -> grau) ergibt sich NUR aus dem
+// Abstand der Zeile zur Fenstermitte.
+// ==========================================================
+
+const LYRIC_LINE_H = 48;     // Zeilenhöhe in px (muss zum CSS passen)
+const LYRIC_LEAD = 1.2;      // Sekunden, in denen die 1. Zeile vor ihrem Zeitstempel einläuft
+const LYRIC_TRANS = 0.9;     // Sekunden, die der Wechsel zur nächsten Zeile dauert (vorher: ganze Zeitspanne -> wirkte zu früh)
+const LYRIC_OFFSET = 0;      // globale Verschiebung aller Zeilen in Sekunden (+ = später)
+// Feinjustierung einzelner Zeilen (Text der Zeile -> Verschiebung in Sekunden, + = später)
+const LYRIC_LINE_OFFSETS = {
+    "die drei Nächte geschafft.": 1.5
+};
+const LYRIC_SMOOTH = 0.15;   // Glättung in Sekunden (wird als Vorlauf ausgeglichen -> kein Delay)
+
+let lyrics = [];
+let lyricBlocks = [];
+let lyricGain = [];          // zuletzt gesetzter Gold-Wert je Zeile
+let lyricPos = null;         // aktuelle (geglättete) Position in Zeilen
+let lyricWinH = 140;
+let lyricLastFrame = 0;
+let lyricAudioTime = 0;
+let lyricAudioStamp = 0;
+
+const lyricsWindow = document.getElementById("lyrics");
+
+async function loadLyrics() {
+
+    const response = await fetch("lyrics.lrc");
+    const text = await response.text();
+
+    lyrics = [];
+
+    for (const line of text.split("\n")) {
+
+        const match = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
+
+        if (!match) continue;
+
+        const content = match[3].trim();
+
+        // Regieanweisungen wie "(Spoken)" überspringen
+        if (!content || /^\(.*\)$/.test(content)) continue;
+
+        lyrics.push({
+            time: parseInt(match[1]) * 60 + parseFloat(match[2])
+                + LYRIC_OFFSET + (LYRIC_LINE_OFFSETS[content] || 0),
+            text: content
+        });
+
+    }
+
+    lyrics.sort((a, b) => a.time - b.time);
+
+    buildLyricsDOM();
+
+}
+
+function buildLyricsDOM() {
+
+    lyricsContainer.innerHTML = "";
+    lyricBlocks = [];
+    lyricGain = [];
+
+    lyrics.forEach(line => {
+
+        const div = document.createElement("div");
+
+        div.className = "lyrics-line";
+        div.textContent = line.text;
+
+        lyricsContainer.appendChild(div);
+
+        lyricBlocks.push(div);
+        lyricGain.push(-1);
+
+    });
+
+    lyricPos = null;
+
+}
+
+function measureLyricsWindow() {
+
+    lyricWinH = lyricsWindow.clientHeight || 140;
+
+}
+
+window.addEventListener("resize", measureLyricsWindow);
+measureLyricsWindow();
+
+// Audio-Zeit mit Zwischenschritten (currentTime ist teils grob aufgelöst)
+function getLyricTime(now) {
+
+    const t = audio.currentTime;
+
+    if (t !== lyricAudioTime) {
+        lyricAudioTime = t;
+        lyricAudioStamp = now;
+    }
+
+    if (audio.paused) return t;
+
+    return t + Math.min((now - lyricAudioStamp) / 1000, 0.3);
+
+}
+
+// Ziel-Position in "Zeilen": Zeile i liegt bei pos == i in der Fenstermitte
+function lyricTargetPos(t) {
+
+    const n = lyrics.length;
+
+    const t0 = lyrics[0].time;
+
+    // Startposition: erste Zeile liegt knapp unterhalb des Fensters
+    const startPos = -(lyricWinH / 2 + LYRIC_LINE_H / 2) / LYRIC_LINE_H;
+
+    if (t < t0) {
+
+        const k = Math.min(Math.max((t0 - t) / LYRIC_LEAD, 0), 1);
+
+        return startPos * k;
+
+    }
+
+    let i = 0;
+
+    while (i < n - 1 && lyrics[i + 1].time <= t) i++;
+
+    if (i >= n - 1) return n - 1;
+
+    const a = lyrics[i].time;
+    const b = lyrics[i + 1].time;
+
+    // Zeile bleibt stehen und gleitet erst kurz vor dem nächsten Zeitstempel weiter
+    const tr = Math.min(b - a, LYRIC_TRANS);
+    const k = Math.min(Math.max((t - (b - tr)) / tr, 0), 1);
+
+    return i + k * k * (3 - 2 * k);
+
+}
+
+function renderLyrics(pos) {
+
+    const L = LYRIC_LINE_H;
+
+    lyricsContainer.style.transform =
+        `translate3d(0, ${lyricWinH / 2 - L / 2 - pos * L}px, 0)`;
+
+    for (let i = 0; i < lyricBlocks.length; i++) {
+
+        const d = Math.abs(i - pos);
+
+        // weicher Verlauf grau -> gold -> grau (Cosinus-Glocke, Breite = 1 Zeile)
+        const g = d < 1 ? (1 + Math.cos(Math.PI * d)) / 2 : 0;
+
+        if (Math.abs(g - lyricGain[i]) < 0.003) continue;
+
+        lyricGain[i] = g;
+
+        const el = lyricBlocks[i];
+
+        el.style.color =
+            `rgb(255, ${Math.round(255 - 23 * g)}, ${Math.round(255 - 87 * g)})`;
+
+        el.style.opacity = (0.28 + 0.72 * g).toFixed(3);
+
+        el.style.transform = `scale(${(1 + 0.05 * g).toFixed(3)})`;
+
+        el.style.textShadow = g > 0.02
+            ? `0 0 10px rgba(255,225,140,${(0.95 * g).toFixed(2)}), 0 0 24px rgba(255,220,140,${(0.65 * g).toFixed(2)})`
+            : "none";
+
+    }
+
+}
+
+function lyricsLoop(now) {
+
+    requestAnimationFrame(lyricsLoop);
+
+    if (!lyrics.length) return;
+
+    const dt = Math.min((now - lyricLastFrame) / 1000, 0.1);
+
+    lyricLastFrame = now;
+
+    // Vorlauf = Glättung -> die Zeile steht trotz Glättung pünktlich in der Mitte
+    const target = lyricTargetPos(getLyricTime(now) + LYRIC_SMOOTH);
+
+    if (lyricPos === null || Math.abs(target - lyricPos) > 4) {
+
+        lyricPos = target;   // Start, Spulen, Reset: sofort springen
+
+    } else {
+
+        lyricPos += (target - lyricPos) * (1 - Math.exp(-dt / LYRIC_SMOOTH));
+
+    }
+
+    renderLyrics(lyricPos);
+
+}
+
+loadLyrics();
+
+requestAnimationFrame(lyricsLoop);
+
 
 // ==========================================================
 // Audio API
@@ -371,7 +588,9 @@ function drawVisualizer() {
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
 
-    const baseRadius = 175;
+    const scale = canvas.width / 400;
+
+    const baseRadius = 175 * scale;
 
     const bars = 128;
 
@@ -391,7 +610,7 @@ function drawVisualizer() {
             (Math.PI * 2 / bars) * i;
 
         const length =
-            14 + strength * 46;
+            (14 + strength * 46) * scale;
 
         const x1 =
             cx + Math.cos(angle) * baseRadius;
@@ -897,9 +1116,9 @@ document.addEventListener("visibilitychange", () => {
    ANIMATION LOOP
 ========================================================== */
 
-function animationLoop() {
+function animationLoop(){
 
-    if (animationRunning) {
+    if(animationRunning){
 
         updateAudioEffects();
 
@@ -1024,14 +1243,11 @@ function initializePlayer() {
 
 }
 
-
 /* ==========================================================
    START
 ========================================================== */
 
 initializePlayer();
-
-drawVisualizer();
 
 
 /* ==========================================================
