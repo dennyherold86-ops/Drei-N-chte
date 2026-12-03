@@ -73,7 +73,7 @@ const LYRIC_TRANS = 0.9;     // Sekunden, die der Wechsel zur nächsten Zeile da
 const LYRIC_OFFSET = 0;      // globale Verschiebung aller Zeilen in Sekunden (+ = später)
 // Feinjustierung einzelner Zeilen (Text der Zeile -> Verschiebung in Sekunden, + = später)
 const LYRIC_LINE_OFFSETS = {
-    "die drei Nächte geschafft.": 1.5
+    "die drei Nächte geschafft.": 1.0
 };
 const LYRIC_SMOOTH = 0.15;   // Glättung in Sekunden (wird als Vorlauf ausgeglichen -> kein Delay)
 
@@ -89,6 +89,11 @@ let lyricAudioStamp = 0;
 const lyricsWindow = document.getElementById("lyrics");
 
 async function loadLyrics() {
+
+    if (!lyricsContainer) {
+        console.warn('Lyrics-Bereich (#lyricsContainer) fehlt in der index.html');
+        return;
+    }
 
     const response = await fetch("lyrics.lrc");
     const text = await response.text();
@@ -146,7 +151,7 @@ function buildLyricsDOM() {
 
 function measureLyricsWindow() {
 
-    lyricWinH = lyricsWindow.clientHeight || 140;
+    lyricWinH = (lyricsWindow && lyricsWindow.clientHeight) || 140;
 
 }
 
