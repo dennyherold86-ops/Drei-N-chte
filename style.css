@@ -1239,9 +1239,9 @@ input:focus{
 .background-playing{
 
     filter:
-        blur(15px)
-        brightness(.75)
-        saturate(1);
+        blur(0px)
+        brightness(.95)
+        saturate(.95);
 
     transition:filter 2s ease;
 
@@ -1355,58 +1355,25 @@ input:focus{
 
 @keyframes backgroundBreathing{
 
-    0%{
+    0%,50%,100%{
 
         filter:
-            blur(15px)
-            brightness(.72)
-            saturate(.50);
+            blur(0px)
+            brightness(.95)
+            saturate(.95);
 
         transform:scale(1.10);
 
     }
 
-    25%{
+    25%,75%{
 
         filter:
-            blur(46px)
-            brightness(.24)
-            saturate(.85);
+            blur(4px)
+            brightness(.85)
+            saturate(1);
 
-        transform:scale(1.265);
-
-    }
-
-    50%{
-
-        filter:
-            blur(15px)
-            brightness(.78)
-            saturate(.50);
-
-        transform:scale(1.12);
-
-    }
-
-    75%{
-
-        filter:
-            blur(46px)
-            brightness(.24)
-            saturate(.86);
-
-        transform:scale(1.265);
-
-    }
-
-    100%{
-
-        filter:
-            blur(15px)
-            brightness(.72)
-            saturate(.50);
-
-        transform:scale(1.10);
+        transform:scale(1.17);
 
     }
 
@@ -1501,9 +1468,9 @@ body.finale-1 .background{
 
     filter:
 
-        blur(50px)
+        blur(8px)
 
-        brightness(.20);
+        brightness(.70);
 
 }
 
@@ -1569,11 +1536,11 @@ body.song-finished .background{
 
     filter:
 
-        blur(70px)
+        blur(14px)
 
-        brightness(.10)
+        brightness(.38)
 
-        saturate(.45);
+        saturate(.7);
 
     transition:4s;
 
@@ -1770,6 +1737,8 @@ h3{
 
         align-self:center;
 
+        margin-bottom:0;
+
     }
 
     h1{
@@ -1869,5 +1838,55 @@ h3{
         width:min(180px, 40vw);
 
     }
+
+}
+
+/* =====================================
+   Cover gerade, Visualizer vorne
+===================================== */
+
+/* keine Drehung mehr */
+.cover-rotate{
+
+    animation:none !important;
+
+}
+
+/* Cover selbst rundet die Ecken ab (der Rahmen schneidet nicht mehr ab) */
+.cover-wrapper{
+
+    overflow:visible;
+
+}
+
+#cover{
+
+    border-radius:24px;
+
+}
+
+/* Visualizer liegt vor dem Cover und darf über den Rand hinausragen */
+#visualizer{
+
+    inset:-30%;
+
+    width:160%;
+    height:160%;
+
+    z-index:10;
+
+}
+
+/* Laufzeit-Ring wird nicht mehr angezeigt */
+#progressRing{
+
+    display:none;
+
+}
+
+/* etwas Platz zwischen Cover/Balken und Titel */
+.cover-wrapper{
+
+    margin-bottom:clamp(4px, 1.6vh, 16px);
 
 }

@@ -573,6 +573,10 @@ function updateAudioEffects() {
    CIRCULAR VISUALIZER
 ========================================================== */
 
+const VIZ_LOW_BIN = 1;     // unterster verwendeter Frequenz-Bin
+const VIZ_HIGH_BIN = 56;   // oberster Bin (ca. 9,5 kHz) - darüber ist kaum Energie
+const vizSmooth = new Float32Array(128);
+
 function drawVisualizer() {
 
     requestAnimationFrame(drawVisualizer);
@@ -581,53 +585,92 @@ function drawVisualizer() {
 
     updateAudioEffects();
 
-    ctx.clearRect(
+    // Canvas-Größe jedes Frame prüfen (beim Laden ist der Player noch ausgeblendet -> Breite 0)
+    const dpr = window.devicePixelRatio || 1;
 
-        0,
-        0,
-        canvas.width,
-        canvas.height
+    const W = canvas.offsetWidth;
+    const H = canvas.offsetHeight;
 
-    );
+    if (!W || !H) return;
 
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
 
-    const scale = canvas.width / 400;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
 
-    const baseRadius = 175 * scale;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const cy = H / 2;
+
+    // h = halbe Cover-Breite. Die Balken laufen entlang des Cover-Rands
+    // (abgerundetes Quadrat) und ragen ein kleines Stück ins Cover hinein.
+    const h = coverWrapper.offsetWidth / 2 || 160;
+
+    const edge = h * 0.93;      // Startlinie der Balken (leicht innerhalb des Cover-Rands)
+    const N = 12;               // Form der Startlinie: 2 = Kreis, groß = Quadrat
 
     const bars = 128;
 
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(0,0,0,.35)";
+    ctx.shadowBlur = 6;
+
+    const time = performance.now() / 1000;
+
     for (let i = 0; i < bars; i++) {
 
-        const value =
-            frequencyData[
-                Math.floor(
-                    i * frequencyData.length / bars
-                )
-            ];
+        // Spiegelung: links und rechts gleich, Position 0 = unten, 1 = oben.
+        // So verteilt sich der ganze (sprach-relevante) Frequenzbereich gleichmäßig ums Cover.
+        const t = i / bars;
+        const m = t < 0.5 ? t * 2 : (1 - t) * 2;
 
-        const strength =
-            value / 255;
+        const bin = VIZ_LOW_BIN + m * (VIZ_HIGH_BIN - VIZ_LOW_BIN);
+
+        const b0 = Math.floor(bin);
+        const b1 = Math.min(b0 + 1, frequencyData.length - 1);
+
+        const value =
+            frequencyData[b0] * (1 - (bin - b0)) +
+            frequencyData[b1] * (bin - b0);
+
+        // höhere Frequenzen sind von Natur aus leiser -> anheben
+        let level = Math.min(1, Math.pow((value / 255) * (1 + m * 1.3), 0.75));
+
+        // dauerhaftes, sanftes "Atmen" - die Balken sind immer rundherum da
+        const idle = 0.10 + 0.05 * Math.sin(time * 1.6 + i * 0.35);
+
+        level = Math.max(level, idle);
+
+        // weiches Abklingen statt Flackern
+        vizSmooth[i] = Math.max(level, vizSmooth[i] * 0.90);
+
+        const strength = vizSmooth[i];
 
         const angle =
-            (Math.PI * 2 / bars) * i;
+            (Math.PI * 2 / bars) * i + Math.PI / 2;
+
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+
+        const baseRadius =
+            edge / Math.pow(
+                Math.pow(Math.abs(cos), N) + Math.pow(Math.abs(sin), N),
+                1 / N
+            );
 
         const length =
-            (14 + strength * 46) * scale;
+            h * (0.05 + strength * 0.26);
 
-        const x1 =
-            cx + Math.cos(angle) * baseRadius;
+        const x1 = cx + cos * baseRadius;
+        const y1 = cy + sin * baseRadius;
 
-        const y1 =
-            cy + Math.sin(angle) * baseRadius;
-
-        const x2 =
-            cx + Math.cos(angle) * (baseRadius + length);
-
-        const y2 =
-            cy + Math.sin(angle) * (baseRadius + length);
+        const x2 = cx + cos * (baseRadius + length);
+        const y2 = cy + sin * (baseRadius + length);
 
         ctx.beginPath();
 
@@ -641,7 +684,7 @@ function drawVisualizer() {
         ctx.strokeStyle =
 
             `rgba(255,255,255,${
-                0.08 + strength * 0.9
+                0.22 + strength * 0.75
             })`;
 
         ctx.stroke();
