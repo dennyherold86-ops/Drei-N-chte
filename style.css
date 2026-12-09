@@ -1723,3 +1723,151 @@ h3{
     margin-bottom:clamp(8px, 2vh, 30px);
 
 }
+
+/* =====================================
+   Handy quer (Landscape):
+   Cover links, Titel rechts, Liedtext in der Mitte,
+   darunter Play, Laufzeit und Lautstärke
+===================================== */
+
+@media (orientation:landscape) and (max-height:520px) and (min-width:560px){
+
+    #playerPage{
+
+        padding:10px 14px;
+
+    }
+
+    .player-card{
+
+        display:grid;
+
+        grid-template-columns:var(--cv) 58px minmax(0, 1fr);
+        grid-template-rows:auto auto auto minmax(0, 1fr) auto auto;
+
+        column-gap:clamp(14px, 3vw, 28px);
+        row-gap:0;
+        align-items:center;
+
+        --cv:min(290px, calc(100vh - 76px), 36vw);
+
+        width:100%;
+        max-width:880px;
+
+        padding:14px clamp(16px, 3vw, 28px);
+
+        border-radius:22px;
+
+    }
+
+    .cover-wrapper{
+
+        grid-column:1;
+        grid-row:1 / 7;
+
+        width:var(--cv);
+        height:var(--cv);
+
+        align-self:center;
+
+    }
+
+    h1{
+
+        grid-column:2 / 4;
+        grid-row:1;
+
+        margin:0 0 2px;
+
+        font-size:clamp(22px, 8.5vh, 34px);
+
+    }
+
+    h3{
+
+        grid-column:2 / 4;
+        grid-row:2;
+
+        margin:0 0 2px;
+
+        font-size:clamp(14px, 4.8vh, 18px);
+
+    }
+
+    .subtitle{
+
+        grid-column:2 / 4;
+        grid-row:3;
+
+        margin:0;
+
+        font-size:clamp(11px, 3.4vh, 13px);
+
+    }
+
+    #lyrics{
+
+        grid-column:2 / 4;
+        grid-row:4;
+
+        width:100%;
+
+        height:clamp(84px, 31vh, 140px);
+
+        margin:clamp(6px, 2vh, 14px) 0;
+
+    }
+
+    .lyrics-line{
+
+        font-size:clamp(15px, 5.4vh, 21px);
+
+    }
+
+    #playButton{
+
+        grid-column:2;
+        grid-row:5 / 7;
+
+        width:54px;
+        height:54px;
+
+        margin:0;
+
+        font-size:22px;
+
+        justify-self:start;
+
+    }
+
+    .progress-container{
+
+        grid-column:3;
+        grid-row:5;
+
+        margin:0;
+
+        gap:10px;
+
+    }
+
+    .volume{
+
+        grid-column:3;
+        grid-row:6;
+
+        justify-content:flex-start;
+
+        margin-top:4px;
+
+        font-size:14px;
+
+    }
+
+    #volume{
+
+        width:min(180px, 40vw);
+
+    }
+
+}
